@@ -58,8 +58,68 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    uint64_t set_index;
+    uint64_t tag;
+    line_t *set;
+    int i;
+    int victim;
+    uint64_t victim_time;
+
+    /* 组索引：addr 的 [b+s-1 : b] 位。s == 0 时组索引恒为 0，
+       且此时 b 可能等于 64，不能执行 addr >> b */
+    if (s == 0)
+        set_index = 0;
+    else
+        set_index = (addr >> b) & (((uint64_t)1 << s) - 1);
+
+    /* 标记：块地址的高位。b + s == 64 时没有 tag 位，恒为 0，
+       同样避免 addr >> 64 */
+    if (b + s >= 64)
+        tag = 0;
+    else
+        tag = addr >> (b + s);
+
+    set = cache + set_index * (size_t)E;
+    tick++;
+
+    /* 命中：更新 LRU 时间戳 */
+    for (i = 0; i < E; i++) {
+        if (set[i].valid && set[i].tag == tag) {
+            set[i].last_used = tick;
+            hits++;
+            if (verbose)
+                printf(" hit");
+            return;
+        }
+    }
+
+    /* 未命中：优先使用无效行，此时不发生替换 */
+    misses++;
+    for (i = 0; i < E; i++) {
+        if (!set[i].valid) {
+            set[i].valid = 1;
+            set[i].tag = tag;
+            set[i].last_used = tick;
+            if (verbose)
+                printf(" miss");
+            return;
+        }
+    }
+
+    /* 组已满：换出最久未被访问的行（LRU） */
+    victim = 0;
+    victim_time = set[0].last_used;
+    for (i = 1; i < E; i++) {
+        if (set[i].last_used < victim_time) {
+            victim = i;
+            victim_time = set[i].last_used;
+        }
+    }
+    set[victim].tag = tag;
+    set[victim].last_used = tick;
+    evictions++;
+    if (verbose)
+        printf(" miss eviction");
 }
 
 /* replay - run every data access in the trace through the cache */
