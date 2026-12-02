@@ -22,6 +22,86 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    int i, j, k, k0;
+    int c0, c1, c2, c3, c4, c5, c6, c7;
+    int d0, d1, d2, d3, d4, d5, d6, d7;
+
+    if (N % 2) {
+        for (i = 0; i < N; i++) {
+            for (j = 0; j < N; j++) {
+                c0 = 0;
+                for (k = 0; k < M; k++)
+                    c0 += A[i][k] * B[k][j];
+                C[i][j] = c0;
+            }
+        }
+        return;
+    }
+
+    for (j = 0; j < N; j += 8) {
+        for (k0 = 0; k0 < M; k0 += 8) {
+            for (i = 0; i + 1 < N; i += 2) {
+                c0 = c1 = c2 = c3 = c4 = c5 = c6 = c7 = 0;
+                d0 = d1 = d2 = d3 = d4 = d5 = d6 = d7 = 0;
+
+                for (k = k0; k < k0 + 8 && k < M; k++) {
+                    c0 += A[i][k]     * B[k][j + 0];
+                    c1 += A[i][k]     * B[k][j + 1];
+                    c2 += A[i][k]     * B[k][j + 2];
+                    c3 += A[i][k]     * B[k][j + 3];
+                    c4 += A[i][k]     * B[k][j + 4];
+                    c5 += A[i][k]     * B[k][j + 5];
+                    c6 += A[i][k]     * B[k][j + 6];
+                    c7 += A[i][k]     * B[k][j + 7];
+
+                    d0 += A[i + 1][k] * B[k][j + 0];
+                    d1 += A[i + 1][k] * B[k][j + 1];
+                    d2 += A[i + 1][k] * B[k][j + 2];
+                    d3 += A[i + 1][k] * B[k][j + 3];
+                    d4 += A[i + 1][k] * B[k][j + 4];
+                    d5 += A[i + 1][k] * B[k][j + 5];
+                    d6 += A[i + 1][k] * B[k][j + 6];
+                    d7 += A[i + 1][k] * B[k][j + 7];
+                }
+
+                if (k0 == 0) {
+                    C[i][j + 0] = c0;
+                    C[i][j + 1] = c1;
+                    C[i][j + 2] = c2;
+                    C[i][j + 3] = c3;
+                    C[i][j + 4] = c4;
+                    C[i][j + 5] = c5;
+                    C[i][j + 6] = c6;
+                    C[i][j + 7] = c7;
+                    C[i + 1][j + 0] = d0;
+                    C[i + 1][j + 1] = d1;
+                    C[i + 1][j + 2] = d2;
+                    C[i + 1][j + 3] = d3;
+                    C[i + 1][j + 4] = d4;
+                    C[i + 1][j + 5] = d5;
+                    C[i + 1][j + 6] = d6;
+                    C[i + 1][j + 7] = d7;
+                } else {
+                    C[i][j + 0] += c0;
+                    C[i][j + 1] += c1;
+                    C[i][j + 2] += c2;
+                    C[i][j + 3] += c3;
+                    C[i][j + 4] += c4;
+                    C[i][j + 5] += c5;
+                    C[i][j + 6] += c6;
+                    C[i][j + 7] += c7;
+                    C[i + 1][j + 0] += d0;
+                    C[i + 1][j + 1] += d1;
+                    C[i + 1][j + 2] += d2;
+                    C[i + 1][j + 3] += d3;
+                    C[i + 1][j + 4] += d4;
+                    C[i + 1][j + 5] += d5;
+                    C[i + 1][j + 6] += d6;
+                    C[i + 1][j + 7] += d7;
+                }
+            }
+        }
+    }
 }
 
 /*
